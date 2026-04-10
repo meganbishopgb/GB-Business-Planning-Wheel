@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gainbridge Annual Planning Cycle</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #FDCF00; --navy: #091C39; --earth: #2C251C; --offwhite: #F2F1F0;
+      --beam: #FADF8C; --orange: #FF9727; --grey: #7C8490; --taupe: #757067;
+    }
+    body { background: var(--offwhite); font-family: "Arial", sans-serif; }
+    #wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px 0 24px; }
+    #canvas-wrap { position: relative; width: 540px; height: 540px; }
+    canvas { position: absolute; top: 0; left: 0; cursor: pointer; }
+    #detail { width: 540px; min-height: 160px; border: 1px solid #d8d5ce; border-radius: 4px; padding: 18px 22px; background: #fff; }
+    #detail h2 { font-size: 14px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px; color: #091C39; }
+    #detail .sub { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--taupe); margin-bottom: 14px; font-weight: 600; }
+    #detail .events { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ev-chip { font-size: 12px; padding: 5px 11px; border-radius: 2px; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    #controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 560px; }
+    button { font-size: 11px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; padding: 5px 12px; border: 1.5px solid var(--navy); border-radius: 2px; background: transparent; cursor: pointer; color: var(--navy); }
+    button:hover { background: var(--navy); color: var(--gold); }
+    .qbtn { background: var(--navy); color: var(--gold); }
+    .qbtn:hover { background: var(--earth); border-color: var(--earth); }
+    .divider { width: 1px; height: 20px; background: #ccc; }
+    .hint { font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--taupe); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div id="wrap">
+  <div id="canvas-wrap">
+    <canvas id="bg" width="540" height="540"></canvas>
+    <canvas id="fg" width="540" height="540"></canvas>
+  </div>
+  <div id="controls">
+    <span class="hint">Jump to:</span>
+    <button class="qbtn" onclick="jumpTo('Q1')">Q1</button>
+    <button class="qbtn" onclick="jumpTo('Q2')">Q2</button>
+    <button class="qbtn" onclick="jumpTo('Q3')">Q3</button>
+    <button class="qbtn" onclick="jumpTo('Q4')">Q4</button>
+    <div class="divider"></div>
+    <button onclick="jumpTo(0)">Jan</button>
+    <button onclick="jumpTo(1)">Feb</button>
+    <button onclick="jumpTo(2)">Mar</button>
+    <button onclick="jumpTo(3)">Apr</button>
+    <button onclick="jumpTo(4)">May</button>
+    <button onclick="jumpTo(5)">Jun</button>
+    <button onclick="jumpTo(6)">Jul</button>
+    <button onclick="jumpTo(7)">Aug</button>
+    <button onclick="jumpTo(8)">Sep</button>
+    <button onclick="jumpTo(9)">Oct</button>
+    <button onclick="jumpTo(10)">Nov</button>
+    <button onclick="jumpTo(11)">Dec</button>
+  </div>
+  <div id="detail">
+    <div id="detail-content" style="color:#757067;font-size:13px;">Click a month on the wheel or use the buttons above to explore planning phases.</div>
+  </div>
+</div>
+
+<script>
+const QTHEME = {
+  Q1: { outer:'#091C39', inner:'#29364B', mTxt:'#FDCF00', pTxt:'#8a9bb5', selMTxt:'#FDCF00', selPTxt:'#FADF8C' },
+  Q2: { outer:'#FDCF00', inner:'#FADF8C', mTxt:'#2C251C', pTxt:'#6b5e30', selMTxt:'#2C251C', selPTxt:'#4a3e1a' },
+  Q3: { outer:'#2C251C', inner:'#3d342a', mTxt:'#FDCF00', pTxt:'#9e9085', selMTxt:'#FDCF00', selPTxt:'#d4c4a8' },
+  Q4: { outer:'#FF9727', inner:'#FADF8C', mTxt:'#2C251C', pTxt:'#6b4510', selMTxt:'#2C251C', selPTxt:'#4a2e08' },
+};
+
+const DATA = [
+  { month:'JAN', q:'Q1', phase:"Year's Vision & Roadmap",
+    events:[{t:'Experience',l:'GB Onsite'},{t:'Strategy',l:'Leadership Onsite'},{t:'Strategy',l:'Team & Individual Goals/OKRs finalized'},{t:'BizOps',l:'Team & Individual Goals/OKRs finalized'}]},
+  { month:'FEB', q:'Q1', phase:'OKR',
+    events:[{t:'Strategy',l:"Publish new year's OKR Dashboard"},{t:'BizOps',l:"Publish new year's OKR Dashboard"}]},
+  { month:'MAR', q:'Q1', phase:'Q1 Close',
+    events:[{t:'Strategy',l:'GAB Meeting'},{t:'Experience',l:'Performance reviews & bonuses'}]},
+  { month:'APR', q:'Q2', phase:'Mid-Year Strategy',
+    events:[{t:'Strategy',l:'Leadership Onsite'},{t:'BizOps',l:'Q1 QBR'}]},
+  { month:'MAY', q:'Q2', phase:'Engagement',
+    events:[{t:'Experience',l:'Team onsites'},{t:'Experience',l:'Prep for reviews'}]},
+  { month:'JUN', q:'Q2', phase:'H1 Wrap-Up',
+    events:[{t:'Strategy',l:'GAB Meeting'},{t:'Experience',l:'Off-cycle Promos & Mid-year Reviews'}]},
+  { month:'JUL', q:'Q3', phase:'Lifecycle Begins',
+    events:[{t:'Experience',l:'Team onsites'},{t:'Strategy',l:'Leadership Onsite'},{t:'Strategy',l:'Brainstorm Budget'},{t:'BizOps',l:'Q2 QBR'}]},
+  { month:'AUG', q:'Q3', phase:'Budget',
+    events:[{t:'Strategy',l:'Budget drafted'},{t:'Experience',l:'Off-cycle promos go live'}]},
+  { month:'SEP', q:'Q3', phase:'Engagement',
+    events:[{t:'Strategy',l:'GAB Meeting'},{t:'Strategy',l:'Budget internally finalized'}]},
+  { month:'OCT', q:'Q4', phase:'Q4 Start',
+    events:[{t:'Strategy',l:'Leadership Onsite'},{t:'Strategy',l:'Budget formally submitted'},{t:'BizOps',l:'Q3 QBR'},{t:'Strategy',l:'Draft company OKRs'},{t:'BizOps',l:'Draft company OKRs'}]},
+  { month:'NOV', q:'Q4', phase:'Year Plan Locked',
+    events:[{t:'Strategy',l:'Finalize company OKRs'},{t:'BizOps',l:'Finalize company OKRs'}]},
+  { month:'DEC', q:'Q4', phase:'Year-End',
+    events:[{t:'Strategy',l:'Leadership Onsite'},{t:'Experience',l:'Holiday party'},{t:'Strategy',l:'GAB Meeting'},{t:'Experience',l:'Lock plan for January onsite'},{t:'Strategy',l:'Budget approved'},{t:'Experience',l:'Promotions determined'},{t:'Strategy',l:'Yearly Business Review (YBR)'}]},
+];
+
+const TYPE_COLORS = { Strategy:'#091C39', BizOps:'#c47300', Experience:'#9a7000' };
+const TYPE_BG     = { Strategy:'#dde2eb', BizOps:'#fff0dc', Experience:'#fff9d6' };
+
+const CX=270, CY=270, R_OUT=240, R_MID=165, R_IN=105, R_CORE=62;
+let sel = -1;
+const bgC=document.getElementById('bg'), fgC=document.getElementById('fg');
+const bc=bgC.getContext('2d');
+
+function angles(i) {
+  const s=(Math.PI*2)/12, a=-Math.PI/2+i*s;
+  return { start:a, end:a+s, mid:a+s/2 };
+}
+
+function draw() {
+  bc.clearRect(0,0,540,540);
+  for (let i=0; i<12; i++) {
+    const d=DATA[i], th=QTHEME[d.q], {start,end,mid}=angles(i), isSel=i===sel;
+    bc.beginPath(); bc.moveTo(CX+R_MID*Math.cos(start),CY+R_MID*Math.sin(start));
+    bc.arc(CX,CY,R_OUT,start,end); bc.arc(CX,CY,R_MID,end,start,true); bc.closePath();
+    bc.fillStyle=isSel?th.outer:th.outer+'bb'; bc.fill();
+    bc.strokeStyle='#F2F1F0'; bc.lineWidth=2; bc.stroke();
+    bc.beginPath(); bc.moveTo(CX+R_IN*Math.cos(start),CY+R_IN*Math.sin(start));
+    bc.arc(CX,CY,R_MID,start,end); bc.arc(CX,CY,R_IN,end,start,true); bc.closePath();
+    bc.fillStyle=isSel?th.inner:th.inner+'aa'; bc.fill();
+    bc.strokeStyle='#F2F1F0'; bc.lineWidth=2; bc.stroke();
+    if (isSel) { bc.beginPath(); bc.arc(CX,CY,R_OUT-6,start+0.03,end-0.03); bc.strokeStyle='#FDCF00'; bc.lineWidth=4; bc.stroke(); }
+    const mr=(R_MID+R_OUT)/2;
+    bc.save(); bc.translate(CX+mr*Math.cos(mid),CY+mr*Math.sin(mid)); bc.rotate(mid+Math.PI/2);
+    bc.font=(isSel?'700':'600')+' 11px Arial,sans-serif';
+    bc.fillStyle=isSel?th.selMTxt:th.mTxt; bc.textAlign='center'; bc.textBaseline='middle';
+    bc.fillText(d.month,0,0); bc.restore();
+    const pr=(R_IN+R_MID)/2;
+    bc.save(); bc.translate(CX+pr*Math.cos(mid),CY+pr*Math.sin(mid)); bc.rotate(mid+Math.PI/2);
+    bc.font=(isSel?'600':'400')+' 9px Arial,sans-serif';
+    bc.fillStyle=isSel?th.selPTxt:th.pTxt; bc.textAlign='center'; bc.textBaseline='middle';
+    const w=d.phase.split(' '), h=Math.ceil(w.length/2);
+    bc.fillText(w.slice(0,h).join(' '),0,-5);
+    if (w.length>1) bc.fillText(w.slice(h).join(' '),0,5);
+    bc.restore();
+  }
+  const seg=(Math.PI*2)/12;
+  [{q:'Q1',i:0},{q:'Q2',i:3},{q:'Q3',i:6},{q:'Q4',i:9}].forEach(function({q,i}) {
+    const {start}=angles(i), am=start+(seg*3)/2;
+    bc.font='700 11px Arial,sans-serif'; bc.fillStyle='#757067';
+    bc.textAlign='center'; bc.textBaseline='middle';
+    bc.fillText(q, CX+(R_OUT+20)*Math.cos(am), CY+(R_OUT+20)*Math.sin(am));
+  });
+  bc.beginPath(); bc.arc(CX,CY,R_CORE,0,Math.PI*2);
+  bc.fillStyle='#091C39'; bc.fill();
+  bc.strokeStyle='#FDCF00'; bc.lineWidth=2.5; bc.stroke();
+  bc.font='700 11px Arial,sans-serif'; bc.fillStyle='#F2F1F0'; bc.textAlign='center'; bc.textBaseline='middle';
+  bc.fillText('PLANNING',CX,CY-7);
+  bc.font='400 9px Arial,sans-serif'; bc.fillStyle='#FADF8C';
+  bc.fillText('CYCLE',CX,CY+7);
+}
+
+function renderDetail(i) {
+  const d=DATA[i], th=QTHEME[d.q];
+  const hCol=(d.q==='Q1'||d.q==='Q3')?th.outer:'#2C251C';
+  const chips=d.events.map(function(e) {
+    return '<div class="ev-chip" style="background:'+TYPE_BG[e.t]+'">'
+      +'<div class="dot" style="background:'+TYPE_COLORS[e.t]+'"></div>'
+      +'<span style="color:'+TYPE_COLORS[e.t]+';font-weight:700;font-size:10px;letter-spacing:0.06em;text-transform:uppercase">'+e.t+'</span>'
+      +'<span style="color:#2C251C;font-size:12px">'+e.l+'</span>'
+      +'</div>';
+  }).join('');
+  document.getElementById('detail-content').innerHTML=
+    '<h2 style="color:'+hCol+'">'+d.q+' · '+d.month+' — '+d.phase+'</h2>'
+    +'<div class="sub">'+d.q+': '+DATA.filter(function(x){return x.q===d.q;}).map(function(x){return x.month;}).join(' · ')+'</div>'
+    +'<div class="events">'+chips+'</div>';
+}
+
+function selectMonth(i) { sel=i; draw(); renderDetail(i); }
+function jumpTo(t) { selectMonth(typeof t==='string'?{'Q1':0,'Q2':3,'Q3':6,'Q4':9}[t]:t); }
+
+fgC.addEventListener('click', function(e) {
+  const r=fgC.getBoundingClientRect(), x=e.clientX-r.left-CX, y=e.clientY-r.top-CY;
+  const dist=Math.sqrt(x*x+y*y);
+  if (dist<R_IN||dist>R_OUT+5) return;
+  let a=Math.atan2(y,x)+Math.PI/2;
+  a=((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+  selectMonth(Math.floor(a/((Math.PI*2)/12))%12);
+});
+
+draw();
+</script>
+</body>
+</html>
